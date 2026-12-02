@@ -11,6 +11,9 @@ pluginManagement {
         gradlePluginPortal()
     }
 }
+plugins {
+    id("org.gradle.toolchains.foojay-resolver-convention") version "1.0.0"
+}
 dependencyResolutionManagement {
     repositoriesMode.set(RepositoriesMode.FAIL_ON_PROJECT_REPOS)
     repositories {
@@ -19,8 +22,8 @@ dependencyResolutionManagement {
     }
     versionCatalogs {
         create("libs") {
-            library("android-gradle-plugin", "com.android.tools.build:gradle:8.2.2")
-            library("kotlin-gradle-plugin", "org.jetbrains.kotlin:kotlin-gradle-plugin:1.9.22")
+            library("android-gradle-plugin", "com.android.tools.build:gradle:8.5.0")
+            library("kotlin-gradle-plugin", "org.jetbrains.kotlin:kotlin-gradle-plugin:2.0.21")
             
             // Core & Compose
             library("androidx-core-ktx", "androidx.core:core-ktx:1.12.0")
@@ -51,9 +54,17 @@ dependencyResolutionManagement {
             library("coil-compose", "io.coil-kt:coil-compose:2.5.0")
             library("androidx-material-icons-extended", "androidx.compose.material:material-icons-extended:1.5.4")
 
-            plugin("android-application", "com.android.application").version("8.2.2")
-            plugin("kotlin-android", "org.jetbrains.kotlin.android").version("1.9.22")
-            plugin("kotlin-kapt", "org.jetbrains.kotlin.kapt").version("1.9.22")
+            // Firebase & Google Auth
+            library("firebase-bom", "com.google.firebase:firebase-bom:32.8.0")
+            library("firebase-auth", "com.google.firebase:firebase-auth:22.3.1")
+            library("play-services-auth", "com.google.android.gms:play-services-auth:21.0.0")
+            library("firebase-firestore", "com.google.firebase:firebase-firestore:24.11.0")
+
+            plugin("android-application", "com.android.application").version("8.5.0")
+            plugin("kotlin-android", "org.jetbrains.kotlin.android").version("2.0.21")
+            plugin("devtools-ksp", "com.google.devtools.ksp").version("2.0.21-1.0.26")
+            plugin("kotlin-compose", "org.jetbrains.kotlin.plugin.compose").version("2.0.21")
+            plugin("google-services", "com.google.gms.google-services").version("4.4.1")
         }
     }
 }

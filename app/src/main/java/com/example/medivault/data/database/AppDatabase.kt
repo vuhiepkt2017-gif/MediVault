@@ -6,8 +6,8 @@ import androidx.room.Room
 import androidx.room.RoomDatabase
 
 @Database(
-    entities = [Member::class, Prescription::class, Medication::class],
-    version = 1,
+    entities = [Member::class, Prescription::class, Medication::class, Reminder::class, HealthMetric::class],
+    version = 2,
     exportSchema = false
 )
 abstract class AppDatabase : RoomDatabase() {

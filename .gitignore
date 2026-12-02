@@ -14,3 +14,11 @@
 .cxx
 local.properties
 /app/build
+*.aab
+*.apk
+*.jks
+*.keystore
+google-services.json
+**/google-services.json
+.kotlin/
+logcat_output.txt

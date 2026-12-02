@@ -11,6 +11,8 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.collectAsState
+import androidx.compose.runtime.getValue
 import androidx.compose.ui.Modifier
 import androidx.core.app.ActivityCompat
 import androidx.core.content.ContextCompat
@@ -19,9 +21,11 @@ import androidx.navigation.compose.NavHost
 import androidx.navigation.compose.composable
 import androidx.navigation.compose.rememberNavController
 import androidx.navigation.navArgument
+import com.example.medivault.ui.screens.LoginScreen
 import com.example.medivault.ui.screens.MemberDetailScreen
 import com.example.medivault.ui.screens.MemberListScreen
 import com.example.medivault.ui.screens.MedicineLookupScreen
+import com.example.medivault.ui.screens.SettingsScreen
 import com.example.medivault.ui.theme.MediVaultTheme
 import com.example.medivault.ui.viewmodel.HealthViewModel
 
@@ -36,7 +40,8 @@ class MainActivity : ComponentActivity() {
         checkAndRequestPermissions()
 
         setContent {
-            MediVaultTheme {
+            val isDark by viewModel.isDarkMode.collectAsState()
+            MediVaultTheme(darkTheme = isDark) {
                 Surface(
                     modifier = Modifier.fillMaxSize(),
                     color = MaterialTheme.colorScheme.background
@@ -53,6 +58,11 @@ class MainActivity : ComponentActivity() {
         // For Android 9 (API 28) and below, we need write external storage
         if (android.os.Build.VERSION.SDK_INT <= android.os.Build.VERSION_CODES.P) {
             permissions.add(Manifest.permission.WRITE_EXTERNAL_STORAGE)
+        }
+        
+        // For Android 13 (API 33) and above, we need notification permission
+        if (android.os.Build.VERSION.SDK_INT >= android.os.Build.VERSION_CODES.TIRAMISU) {
+            permissions.add(Manifest.permission.POST_NOTIFICATIONS)
         }
 
         val missingPermissions = permissions.filter {
@@ -91,8 +101,22 @@ class MainActivity : ComponentActivity() {
 @Composable
 fun MediVaultApp(viewModel: HealthViewModel) {
     val navController = rememberNavController()
+    val currentUser by viewModel.currentUser.collectAsState()
 
-    NavHost(navController = navController, startDestination = "memberList") {
+    NavHost(
+        navController = navController,
+        startDestination = if (currentUser != null) "memberList" else "login"
+    ) {
+        composable("login") {
+            LoginScreen(
+                viewModel = viewModel,
+                onLoginSuccess = {
+                    navController.navigate("memberList") {
+                        popUpTo("login") { inclusive = true }
+                    }
+                }
+            )
+        }
         composable("memberList") {
             MemberListScreen(
                 viewModel = viewModel,
@@ -101,6 +125,9 @@ fun MediVaultApp(viewModel: HealthViewModel) {
                 },
                 onNavigateToLookup = {
                     navController.navigate("lookup")
+                },
+                onNavigateToSettings = {
+                    navController.navigate("settings")
                 }
             )
         }
@@ -122,6 +149,20 @@ fun MediVaultApp(viewModel: HealthViewModel) {
                 viewModel = viewModel,
                 onBackClick = {
                     navController.popBackStack()
+                }
+            )
+        }
+        composable("settings") {
+            SettingsScreen(
+                viewModel = viewModel,
+                onBackClick = {
+                    navController.popBackStack()
+                },
+                onLogout = {
+                    viewModel.signOut()
+                    navController.navigate("login") {
+                        popUpTo("memberList") { inclusive = true }
+                    }
                 }
             )
         }

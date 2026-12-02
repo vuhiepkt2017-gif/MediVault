@@ -43,4 +43,33 @@ interface MemberDao {
 
     @Delete
     suspend fun deleteMedication(medication: Medication)
+
+    // Reminder Operations
+    @Query("SELECT * FROM reminders WHERE memberId = :memberId")
+    fun getRemindersByMember(memberId: Long): Flow<List<Reminder>>
+
+    @Query("SELECT * FROM reminders WHERE medicationId = :medicationId")
+    fun getRemindersByMedication(medicationId: Long): Flow<List<Reminder>>
+
+    @Query("SELECT * FROM reminders")
+    fun getAllReminders(): Flow<List<Reminder>>
+
+    @Insert(onConflict = OnConflictStrategy.REPLACE)
+    suspend fun insertReminder(reminder: Reminder): Long
+
+    @Update
+    suspend fun updateReminder(reminder: Reminder)
+
+    @Delete
+    suspend fun deleteReminder(reminder: Reminder)
+
+    // Health Metric Operations
+    @Query("SELECT * FROM health_metrics WHERE memberId = :memberId ORDER BY date DESC")
+    fun getHealthMetricsByMember(memberId: Long): Flow<List<HealthMetric>>
+
+    @Insert(onConflict = OnConflictStrategy.REPLACE)
+    suspend fun insertHealthMetric(metric: HealthMetric): Long
+
+    @Delete
+    suspend fun deleteHealthMetric(metric: HealthMetric)
 }

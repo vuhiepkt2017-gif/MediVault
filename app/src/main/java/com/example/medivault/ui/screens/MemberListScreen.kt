@@ -9,6 +9,7 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Add
 import androidx.compose.material.icons.filled.Person
+import androidx.compose.material.icons.filled.*
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
@@ -30,34 +31,68 @@ import java.time.format.DateTimeFormatter
 fun MemberListScreen(
     viewModel: HealthViewModel,
     onMemberClick: (Long) -> Unit,
-    onNavigateToLookup: () -> Unit
+    onNavigateToLookup: () -> Unit,
+    onNavigateToSettings: () -> Unit
 ) {
+    val isDark by viewModel.isDarkMode.collectAsState()
     val members by viewModel.allMembers.collectAsState()
+    val currentUser by viewModel.currentUser.collectAsState()
     var showAddDialog by remember { mutableStateOf(false) }
+
+    val gradientColors = if (isDark) {
+        listOf(Color(0xFF0F172A), Color(0xFF1E293B), Color(0xFF0F172A))
+    } else {
+        listOf(Color(0xFFF0F4F8), Color(0xFFE6EFFD), Color(0xFFF0F4F8))
+    }
 
     Scaffold(
         topBar = {
             TopAppBar(
                 title = { 
-                    Text(
-                        "MediVault",
-                        fontWeight = FontWeight.Bold,
-                        color = MaterialTheme.colorScheme.onPrimary
-                    ) 
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        Icon(
+                            imageVector = Icons.Default.HealthAndSafety,
+                            contentDescription = null,
+                            tint = Color.White,
+                            modifier = Modifier.padding(end = 8.dp)
+                        )
+                        Text(
+                            "MediVault",
+                            fontWeight = FontWeight.Bold,
+                            color = Color.White,
+                            fontSize = 18.sp
+                        )
+                    }
                 },
                 colors = TopAppBarDefaults.topAppBarColors(
-                    containerColor = MaterialTheme.colorScheme.primary
+                    containerColor = Color(0xFF00695C)
                 ),
                 actions = {
                     Button(
                         onClick = onNavigateToLookup,
                         colors = ButtonDefaults.buttonColors(
-                            containerColor = MaterialTheme.colorScheme.secondaryContainer,
-                            contentColor = MaterialTheme.colorScheme.onSecondaryContainer
+                            containerColor = Color(0xFF00897B),
+                            contentColor = Color.White
                         ),
-                        modifier = Modifier.padding(end = 8.dp)
+                        modifier = Modifier.padding(end = 4.dp)
                     ) {
-                        Text("Tra cứu thuốc")
+                        Icon(Icons.Default.Search, contentDescription = null, modifier = Modifier.size(16.dp))
+                        Spacer(modifier = Modifier.width(4.dp))
+                        Text("Tra cứu AI")
+                    }
+                    IconButton(onClick = { viewModel.toggleTheme() }) {
+                        Icon(
+                            imageVector = if (isDark) Icons.Default.LightMode else Icons.Default.DarkMode,
+                            contentDescription = "Đổi Theme",
+                            tint = Color.White
+                        )
+                    }
+                    IconButton(onClick = onNavigateToSettings) {
+                        Icon(
+                            imageVector = Icons.Default.Settings,
+                            contentDescription = "Cài đặt nhắc nhở",
+                            tint = Color.White
+                        )
                     }
                 }
             )
@@ -65,8 +100,8 @@ fun MemberListScreen(
         floatingActionButton = {
             FloatingActionButton(
                 onClick = { showAddDialog = true },
-                containerColor = MaterialTheme.colorScheme.primary,
-                contentColor = MaterialTheme.colorScheme.onPrimary
+                containerColor = Color(0xFF00796B),
+                contentColor = Color.White
             ) {
                 Icon(Icons.Default.Add, contentDescription = "Thêm thành viên")
             }
@@ -76,14 +111,7 @@ fun MemberListScreen(
             modifier = Modifier
                 .fillMaxSize()
                 .padding(paddingValues)
-                .background(
-                    Brush.verticalGradient(
-                        colors = listOf(
-                            MaterialTheme.colorScheme.background,
-                            MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.3f)
-                        )
-                    )
-                )
+                .background(Brush.verticalGradient(colors = gradientColors))
         ) {
             if (members.isEmpty()) {
                 Box(
@@ -118,7 +146,7 @@ fun MemberListScreen(
                     modifier = Modifier.fillMaxSize()
                 ) {
                     items(members) { member ->
-                        MemberCard(member = member, onClick = { onMemberClick(member.id) })
+                        MemberCard(member = member, isDark = isDark, onClick = { onMemberClick(member.id) })
                     }
                 }
             }
@@ -127,8 +155,8 @@ fun MemberListScreen(
         if (showAddDialog) {
             AddMemberDialog(
                 onDismiss = { showAddDialog = false },
-                onConfirm = { name, dob, gender, bloodType, allergies, history, diseases ->
-                    viewModel.addMember(name, dob, gender, bloodType, allergies, history, diseases)
+                onConfirm = { name, age, gender, height, weight, allergies, diseases ->
+                    viewModel.addMember(name, age, gender, height, weight, allergies, diseases)
                     showAddDialog = false
                 }
             )
@@ -137,23 +165,14 @@ fun MemberListScreen(
 }
 
 @Composable
-fun MemberCard(member: Member, onClick: () -> Unit) {
-    val age = remember(member.dob) {
-        try {
-            val dobDate = LocalDate.parse(member.dob, DateTimeFormatter.ISO_LOCAL_DATE)
-            Period.between(dobDate, LocalDate.now()).years
-        } catch (e: Exception) {
-            0
-        }
-    }
-
+fun MemberCard(member: Member, isDark: Boolean, onClick: () -> Unit) {
     Card(
         modifier = Modifier
             .fillMaxWidth()
             .clickable(onClick = onClick),
         shape = RoundedCornerShape(16.dp),
         colors = CardDefaults.cardColors(
-            containerColor = MaterialTheme.colorScheme.surface,
+            containerColor = if (isDark) Color(0xFF1E293B) else Color.White
         ),
         elevation = CardDefaults.cardElevation(defaultElevation = 2.dp)
     ) {
@@ -167,14 +186,14 @@ fun MemberCard(member: Member, onClick: () -> Unit) {
                 modifier = Modifier
                     .size(48.dp)
                     .clip(RoundedCornerShape(12.dp))
-                    .background(MaterialTheme.colorScheme.primaryContainer),
+                    .background(if (isDark) Color(0xFF334155) else Color(0xFF00796B).copy(alpha = 0.1f)),
                 contentAlignment = Alignment.Center
             ) {
-                Text(
-                    member.name.take(1).uppercase(),
-                    style = MaterialTheme.typography.titleMedium,
-                    color = MaterialTheme.colorScheme.onPrimaryContainer,
-                    fontWeight = FontWeight.Bold
+                Icon(
+                    imageVector = Icons.Default.Medication,
+                    contentDescription = null,
+                    tint = if (isDark) Color(0xFF2DD4BF) else Color(0xFF00796B),
+                    modifier = Modifier.size(28.dp)
                 )
             }
             Spacer(modifier = Modifier.width(16.dp))
@@ -182,19 +201,38 @@ fun MemberCard(member: Member, onClick: () -> Unit) {
                 Text(
                     member.name,
                     style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Bold),
-                    color = MaterialTheme.colorScheme.onSurface
+                    color = if (isDark) Color.White else Color(0xFF0F172A)
                 )
                 Spacer(modifier = Modifier.height(4.dp))
                 Text(
-                    "Tuổi: $age | Giới tính: ${member.gender} | Nhóm máu: ${member.bloodType}",
+                    "Tuổi: ${member.age} | Giới tính: ${member.gender}",
                     style = MaterialTheme.typography.bodyMedium,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                    color = if (isDark) Color(0xFF94A3B8) else Color(0xFF475569)
                 )
+                Spacer(modifier = Modifier.height(2.dp))
+                Text(
+                    "Chiều cao: ${member.height} | Cân nặng: ${member.weight}",
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = if (isDark) Color(0xFF94A3B8) else Color(0xFF475569)
+                )
+                if (member.underlyingDiseases.isNotBlank()) {
+                    Spacer(modifier = Modifier.height(4.dp))
+                    Text(
+                        "Bệnh đang có: ${member.underlyingDiseases}",
+                        style = MaterialTheme.typography.bodySmall.copy(
+                            color = if (isDark) Color(0xFF2DD4BF) else Color(0xFF00796B),
+                            fontWeight = FontWeight.SemiBold
+                        )
+                    )
+                }
                 if (member.allergies.isNotBlank()) {
                     Spacer(modifier = Modifier.height(4.dp))
                     Text(
                         "Dị ứng: ${member.allergies}",
-                        style = MaterialTheme.typography.bodySmall.copy(color = Color.Red.copy(alpha = 0.8f))
+                        style = MaterialTheme.typography.bodySmall.copy(
+                            color = if (isDark) Color(0xFFF87171) else Color(0xFFC62828),
+                            fontWeight = FontWeight.SemiBold
+                        )
                     )
                 }
             }
@@ -206,14 +244,14 @@ fun MemberCard(member: Member, onClick: () -> Unit) {
 @Composable
 fun AddMemberDialog(
     onDismiss: () -> Unit,
-    onConfirm: (String, String, String, String, String, String, String) -> Unit
+    onConfirm: (String, Int, String, String, String, String, String) -> Unit
 ) {
     var name by remember { mutableStateOf("") }
-    var dob by remember { mutableStateOf("1990-01-01") }
+    var ageStr by remember { mutableStateOf("") }
     var gender by remember { mutableStateOf("Nam") }
-    var bloodType by remember { mutableStateOf("O+") }
+    var height by remember { mutableStateOf("") }
+    var weight by remember { mutableStateOf("") }
     var allergies by remember { mutableStateOf("") }
-    var history by remember { mutableStateOf("") }
     var diseases by remember { mutableStateOf("") }
 
     AlertDialog(
@@ -234,9 +272,9 @@ fun AddMemberDialog(
                 }
                 item {
                     OutlinedTextField(
-                        value = dob,
-                        onValueChange = { dob = it },
-                        label = { Text("Ngày sinh (YYYY-MM-DD)") },
+                        value = ageStr,
+                        onValueChange = { ageStr = it },
+                        label = { Text("Tuổi") },
                         modifier = Modifier.fillMaxWidth()
                     )
                 }
@@ -250,9 +288,17 @@ fun AddMemberDialog(
                 }
                 item {
                     OutlinedTextField(
-                        value = bloodType,
-                        onValueChange = { bloodType = it },
-                        label = { Text("Nhóm máu") },
+                        value = height,
+                        onValueChange = { height = it },
+                        label = { Text("Chiều cao (ví dụ: 170 cm)") },
+                        modifier = Modifier.fillMaxWidth()
+                    )
+                }
+                item {
+                    OutlinedTextField(
+                        value = weight,
+                        onValueChange = { weight = it },
+                        label = { Text("Cân nặng (ví dụ: 65 kg)") },
                         modifier = Modifier.fillMaxWidth()
                     )
                 }
@@ -268,15 +314,7 @@ fun AddMemberDialog(
                     OutlinedTextField(
                         value = diseases,
                         onValueChange = { diseases = it },
-                        label = { Text("Bệnh nền") },
-                        modifier = Modifier.fillMaxWidth()
-                    )
-                }
-                item {
-                    OutlinedTextField(
-                        value = history,
-                        onValueChange = { history = it },
-                        label = { Text("Hồ sơ bệnh án (Tóm tắt)") },
+                        label = { Text("Các bệnh đang có (ví dụ: Tiểu đường, Cao huyết áp)") },
                         modifier = Modifier.fillMaxWidth()
                     )
                 }
@@ -285,8 +323,9 @@ fun AddMemberDialog(
         confirmButton = {
             Button(
                 onClick = {
+                    val age = ageStr.toIntOrNull() ?: 0
                     if (name.isNotBlank()) {
-                        onConfirm(name, dob, gender, bloodType, allergies, history, diseases)
+                        onConfirm(name, age, gender, height, weight, allergies, diseases)
                     }
                 }
             ) {
